@@ -1,3 +1,5 @@
+import java.util.HashMap;
+
 abstract class Room {
 
     String roomType;
@@ -48,8 +50,8 @@ public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        // Change this to run UC1 or UC2
-        runUC2();
+        // Change this to run UC1, UC2, or UC3
+        runUC3();
     }
 
     // ================= UC1 =================
@@ -78,6 +80,30 @@ public class BookMyStayApp {
         r1.displayDetails();
         r2.displayDetails();
         r3.displayDetails();
+
+        System.out.println("\nApplication terminated.");
+    }
+
+    // ================= UC3 =================
+    static void runUC3() {
+
+        System.out.println("=================================");
+        System.out.println("Use Case 3: Centralized Room Inventory Management");
+        System.out.println("=================================");
+
+        HashMap<String, Integer> inventory = new HashMap<>();
+
+        // Register room types
+        inventory.put("Single Room", 5);
+        inventory.put("Double Room", 3);
+        inventory.put("Suite Room", 2);
+
+        // Display inventory
+        System.out.println("\nCurrent Room Inventory:");
+
+        for (String roomType : inventory.keySet()) {
+            System.out.println(roomType + " → " + inventory.get(roomType) + " rooms available");
+        }
 
         System.out.println("\nApplication terminated.");
     }
