@@ -1,14 +1,11 @@
-import java.util.HashMap;
+import java.util.*;
 
 abstract class Room {
-
     String roomType;
-    boolean available;
     int price;
 
-    Room(String roomType, boolean available, int price) {
+    Room(String roomType, int price) {
         this.roomType = roomType;
-        this.available = available;
         this.price = price;
     }
 
@@ -16,131 +13,185 @@ abstract class Room {
 }
 
 class SingleRoom extends Room {
-
-    SingleRoom(boolean available) {
-        super("Single Room", available, 1000);
-    }
+    SingleRoom() { super("Single Room", 1000); }
 
     void displayDetails() {
-        System.out.println(roomType + " | Price: ₹" + price + " | Available: " + available);
+        System.out.println(roomType + " | ₹" + price);
     }
 }
 
 class DoubleRoom extends Room {
-
-    DoubleRoom(boolean available) {
-        super("Double Room", available, 2000);
-    }
+    DoubleRoom() { super("Double Room", 2000); }
 
     void displayDetails() {
-        System.out.println(roomType + " | Price: ₹" + price + " | Available: " + available);
+        System.out.println(roomType + " | ₹" + price);
     }
 }
 
 class SuiteRoom extends Room {
-
-    SuiteRoom(boolean available) {
-        super("Suite Room", available, 4000);
-    }
+    SuiteRoom() { super("Suite Room", 4000); }
 
     void displayDetails() {
-        System.out.println(roomType + " | Price: ₹" + price + " | Available: " + available);
+        System.out.println(roomType + " | ₹" + price);
+    }
+}
+
+class Reservation {
+    String guestName;
+    String roomType;
+    int roomId;
+
+    Reservation(String guestName, String roomType) {
+        this.guestName = guestName;
+        this.roomType = roomType;
+    }
+}
+
+class AddOnService {
+    String name;
+    int price;
+
+    AddOnService(String name, int price) {
+        this.name = name;
+        this.price = price;
     }
 }
 
 public class BookMyStayApp {
 
-    public static void main(String[] args) {
+    static int roomIdCounter = 100;
 
-        // Change this to run UC1, UC2, UC3, or UC4
-        runUC4();
+    public static void main(String[] args) {
+        runUC8(); // change to runUC1 → runUC8
     }
 
     // ================= UC1 =================
     static void runUC1() {
-
-        System.out.println("=================================");
-        System.out.println("Welcome to BookMyStay - Hotel Booking System");
-        System.out.println("Version 1.0");
-        System.out.println("System initialized successfully.");
-        System.out.println("=================================");
-
-        System.out.println("\nApplication terminated.");
+        System.out.println("Welcome to BookMyStay v1.0");
     }
 
     // ================= UC2 =================
     static void runUC2() {
-
-        System.out.println("=================================");
-        System.out.println("Use Case 2: Basic Room Types & Static Availability");
-        System.out.println("=================================\n");
-
-        Room r1 = new SingleRoom(true);
-        Room r2 = new DoubleRoom(true);
-        Room r3 = new SuiteRoom(false);
-
-        r1.displayDetails();
-        r2.displayDetails();
-        r3.displayDetails();
-
-        System.out.println("\nApplication terminated.");
+        new SingleRoom().displayDetails();
+        new DoubleRoom().displayDetails();
+        new SuiteRoom().displayDetails();
     }
 
     // ================= UC3 =================
-    static void runUC3() {
-
-        System.out.println("=================================");
-        System.out.println("Use Case 3: Centralized Room Inventory Management");
-        System.out.println("=================================");
-
+    static HashMap<String, Integer> runUC3() {
         HashMap<String, Integer> inventory = new HashMap<>();
-
-        // Register room types
-        inventory.put("Single Room", 5);
-        inventory.put("Double Room", 3);
-        inventory.put("Suite Room", 2);
-
-        System.out.println("\nCurrent Room Inventory:");
-
-        for (String roomType : inventory.keySet()) {
-            System.out.println(roomType + " → " + inventory.get(roomType) + " rooms available");
-        }
-
-        System.out.println("\nApplication terminated.");
+        inventory.put("Single Room", 2);
+        inventory.put("Double Room", 2);
+        inventory.put("Suite Room", 1);
+        return inventory;
     }
 
     // ================= UC4 =================
-    static void runUC4() {
+    static void runUC4(HashMap<String, Integer> inventory) {
+        System.out.println("\nAvailable Rooms:");
+        for (String type : inventory.keySet()) {
+            if (inventory.get(type) > 0) {
+                System.out.println(type + " → " + inventory.get(type));
+            }
+        }
+    }
 
-        System.out.println("=================================");
-        System.out.println("Use Case 4: Room Search & Availability Check");
-        System.out.println("=================================");
+    // ================= UC5 =================
+    static Queue<Reservation> runUC5() {
+        Queue<Reservation> queue = new LinkedList<>();
+        queue.add(new Reservation("Alice", "Single Room"));
+        queue.add(new Reservation("Bob", "Double Room"));
+        queue.add(new Reservation("Charlie", "Suite Room"));
+        return queue;
+    }
 
-        // Inventory from UC3
-        HashMap<String, Integer> inventory = new HashMap<>();
-        inventory.put("Single Room", 5);
-        inventory.put("Double Room", 3);
-        inventory.put("Suite Room", 0);
+    // ================= UC6 =================
+    static List<Reservation> runUC6() {
 
-        // Room objects (details)
-        Room r1 = new SingleRoom(true);
-        Room r2 = new DoubleRoom(true);
-        Room r3 = new SuiteRoom(false);
+        HashMap<String, Integer> inventory = runUC3();
+        Queue<Reservation> queue = runUC5();
 
-        Room[] rooms = {r1, r2, r3};
+        List<Reservation> confirmed = new ArrayList<>();
 
-        System.out.println("\nAvailable Rooms:\n");
+        while (!queue.isEmpty()) {
+            Reservation r = queue.poll();
 
-        for (Room room : rooms) {
+            if (inventory.get(r.roomType) > 0) {
+                r.roomId = ++roomIdCounter;
+                inventory.put(r.roomType, inventory.get(r.roomType) - 1);
 
-            int count = inventory.get(room.roomType);
+                confirmed.add(r);
 
-            if (count > 0) {
-                room.displayDetails();
-                System.out.println("Rooms Available: " + count + "\n");
+                System.out.println("Confirmed: " + r.guestName +
+                        " | " + r.roomType +
+                        " | RoomID: " + r.roomId);
             }
         }
 
-        System.out.println("Search completed. System state unchanged.");
+        return confirmed;
+    }
+
+    // ================= UC7 =================
+    static void runUC7() {
+
+        List<Reservation> confirmed = runUC6();
+
+        AddOnService wifi = new AddOnService("WiFi", 200);
+        AddOnService breakfast = new AddOnService("Breakfast", 300);
+
+        HashMap<Integer, List<AddOnService>> serviceMap = new HashMap<>();
+
+        for (Reservation r : confirmed) {
+
+            List<AddOnService> services = new ArrayList<>();
+            services.add(wifi);
+            services.add(breakfast);
+
+            serviceMap.put(r.roomId, services);
+
+            int total = 0;
+
+            System.out.println("\nGuest: " + r.guestName);
+
+            for (AddOnService s : services) {
+                System.out.println("- " + s.name + " ₹" + s.price);
+                total += s.price;
+            }
+
+            System.out.println("Add-on Cost: ₹" + total);
+        }
+    }
+
+    // ================= UC8 =================
+    static void runUC8() {
+
+        System.out.println("=== Booking History & Reporting ===");
+
+        List<Reservation> confirmed = runUC6();
+
+        // Booking history (insertion order)
+        List<Reservation> history = new ArrayList<>(confirmed);
+
+        System.out.println("\nBooking History:");
+
+        for (Reservation r : history) {
+            System.out.println("Guest: " + r.guestName +
+                    " | Room: " + r.roomType +
+                    " | ID: " + r.roomId);
+        }
+
+        // Simple report
+        System.out.println("\n=== Report ===");
+        System.out.println("Total Bookings: " + history.size());
+
+        HashMap<String, Integer> report = new HashMap<>();
+
+        for (Reservation r : history) {
+            report.put(r.roomType, report.getOrDefault(r.roomType, 0) + 1);
+        }
+
+        for (String type : report.keySet()) {
+            System.out.println(type + " booked: " + report.get(type));
+        }
     }
 }
