@@ -1,197 +1,194 @@
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
-abstract class Room {
-    String roomType;
-    int price;
+/**
+ * Book My Stay - Complete System (UC1 to UC11)
+ * Demonstrates Core Java + Data Structures + Concurrency
+ */
+ class BookMyStayFullApp {
 
-    Room(String roomType, int price) {
-        this.roomType = roomType;
-        this.price = price;
+    // ===================== UC9: ID GENERATOR =====================
+    static class IdGenerator {
+        private static AtomicInteger counter = new AtomicInteger(1);
+        public static int generateId() {
+            return counter.getAndIncrement();
+        }
     }
 
-    abstract void displayDetails();
-}
+    // ===================== UC2: ROOM =====================
+    static class Room {
+        private int id;
+        private String type;
+        private boolean available = true;
 
-class SingleRoom extends Room {
-    SingleRoom() { super("Single Room", 1000); }
+        public Room(int id, String type) {
+            this.id = id;
+            this.type = type;
+        }
 
-    void displayDetails() {
-        System.out.println(roomType + " | ₹" + price);
+        public synchronized boolean book() {
+            if (!available) return false;
+            available = false;
+            return true;
+        }
+
+        public int getId() { return id; }
+        public boolean isAvailable() { return available; }
+        public String getType() { return type; }
     }
-}
 
-class DoubleRoom extends Room {
-    DoubleRoom() { super("Double Room", 2000); }
-
-    void displayDetails() {
-        System.out.println(roomType + " | ₹" + price);
+    // ===================== UC5: GUEST =====================
+    static class Guest {
+        private String name;
+        public Guest(String name) { this.name = name; }
+        public String getName() { return name; }
     }
-}
 
-class SuiteRoom extends Room {
-    SuiteRoom() { super("Suite Room", 4000); }
+    // ===================== UC5: BOOKING =====================
+    static class Booking {
+        private int bookingId;
+        private Room room;
+        private Guest guest;
 
-    void displayDetails() {
-        System.out.println(roomType + " | ₹" + price);
+        public Booking(Room room, Guest guest) {
+            this.bookingId = IdGenerator.generateId();
+            this.room = room;
+            this.guest = guest;
+        }
+
+        public void confirm() {
+            System.out.println("BookingID " + bookingId +
+                    " confirmed for " + guest.getName() +
+                    " in Room " + room.getId());
+        }
     }
-}
 
-class Reservation {
-    String guestName;
-    String roomType;
-    int roomId;
+    // ===================== UC3/4: ROOM SERVICE =====================
+    static class RoomService {
+        private List<Room> rooms = new ArrayList<>();
 
-    Reservation(String guestName, String roomType) {
-        this.guestName = guestName;
-        this.roomType = roomType;
+        public RoomService() {
+            rooms.add(new Room(1, "Single"));
+            rooms.add(new Room(2, "Double"));
+            rooms.add(new Room(3, "Suite"));
+        }
+
+        public synchronized Room getAvailableRoom() {
+            for (Room r : rooms) {
+                if (r.isAvailable()) return r;
+            }
+            return null;
+        }
+
+        public void displayRooms() {
+            for (Room r : rooms) {
+                System.out.println("Room " + r.getId() +
+                        " (" + r.getType() + ") Available: " + r.isAvailable());
+            }
+        }
     }
-}
 
-class AddOnService {
-    String name;
-    int price;
+    // ===================== UC7: QUEUE =====================
+    static class BookingQueue {
+        private Queue<Guest> queue = new LinkedList<>();
 
-    AddOnService(String name, int price) {
-        this.name = name;
-        this.price = price;
+        public synchronized void addGuest(Guest g) {
+            queue.add(g);
+            System.out.println(g.getName() + " added to queue");
+        }
+
+        public synchronized Guest getNextGuest() {
+            return queue.poll();
+        }
     }
-}
 
-public class BookMyStayApp {
+    // ===================== UC6/8/10: BOOKING SERVICE =====================
+    static class BookingService {
+        private RoomService roomService;
+        private Set<Integer> bookedRooms = new HashSet<>();
 
-    static int roomIdCounter = 100;
+        public BookingService(RoomService roomService) {
+            this.roomService = roomService;
+        }
 
+        public synchronized void processBooking(Guest guest) {
+
+            Room room = roomService.getAvailableRoom();
+
+            if (room == null) {
+                System.out.println("No rooms available for " + guest.getName());
+                return;
+            }
+
+            // Prevent double booking
+            if (bookedRooms.contains(room.getId())) {
+                System.out.println("Room already booked!");
+                return;
+            }
+
+            boolean success = room.book();
+
+            if (success) {
+                bookedRooms.add(room.getId());
+                Booking booking = new Booking(room, guest);
+                booking.confirm();
+            } else {
+                System.out.println("Failed booking for " + guest.getName());
+            }
+        }
+    }
+
+    // ===================== UC11: THREAD =====================
+    static class BookingProcessor extends Thread {
+        private BookingQueue queue;
+        private BookingService service;
+
+        public BookingProcessor(BookingQueue queue, BookingService service) {
+            this.queue = queue;
+            this.service = service;
+        }
+
+        public void run() {
+            while (true) {
+                Guest guest = queue.getNextGuest();
+
+                if (guest != null) {
+                    service.processBooking(guest);
+                }
+
+                try {
+                    Thread.sleep(500);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
+    // ===================== UC1: MAIN =====================
     public static void main(String[] args) {
-        runUC8(); // change to runUC1 → runUC8
-    }
 
-    // ================= UC1 =================
-    static void runUC1() {
-        System.out.println("Welcome to BookMyStay v1.0");
-    }
+        System.out.println("===== Book My Stay v1.0 =====");
 
-    // ================= UC2 =================
-    static void runUC2() {
-        new SingleRoom().displayDetails();
-        new DoubleRoom().displayDetails();
-        new SuiteRoom().displayDetails();
-    }
+        // UC3: Setup
+        RoomService roomService = new RoomService();
+        BookingService bookingService = new BookingService(roomService);
+        BookingQueue queue = new BookingQueue();
 
-    // ================= UC3 =================
-    static HashMap<String, Integer> runUC3() {
-        HashMap<String, Integer> inventory = new HashMap<>();
-        inventory.put("Single Room", 2);
-        inventory.put("Double Room", 2);
-        inventory.put("Suite Room", 1);
-        return inventory;
-    }
+        // UC4: Display Rooms
+        roomService.displayRooms();
 
-    // ================= UC4 =================
-    static void runUC4(HashMap<String, Integer> inventory) {
-        System.out.println("\nAvailable Rooms:");
-        for (String type : inventory.keySet()) {
-            if (inventory.get(type) > 0) {
-                System.out.println(type + " → " + inventory.get(type));
-            }
-        }
-    }
+        // UC7: Add Guests
+        queue.addGuest(new Guest("Dhruv"));
+        queue.addGuest(new Guest("Aarav"));
+        queue.addGuest(new Guest("Mahathi"));
+        queue.addGuest(new Guest("Krishansh"));
 
-    // ================= UC5 =================
-    static Queue<Reservation> runUC5() {
-        Queue<Reservation> queue = new LinkedList<>();
-        queue.add(new Reservation("Alice", "Single Room"));
-        queue.add(new Reservation("Bob", "Double Room"));
-        queue.add(new Reservation("Charlie", "Suite Room"));
-        return queue;
-    }
+        // UC11: MULTI THREADING
+        BookingProcessor t1 = new BookingProcessor(queue, bookingService);
+        BookingProcessor t2 = new BookingProcessor(queue, bookingService);
 
-    // ================= UC6 =================
-    static List<Reservation> runUC6() {
-
-        HashMap<String, Integer> inventory = runUC3();
-        Queue<Reservation> queue = runUC5();
-
-        List<Reservation> confirmed = new ArrayList<>();
-
-        while (!queue.isEmpty()) {
-            Reservation r = queue.poll();
-
-            if (inventory.get(r.roomType) > 0) {
-                r.roomId = ++roomIdCounter;
-                inventory.put(r.roomType, inventory.get(r.roomType) - 1);
-
-                confirmed.add(r);
-
-                System.out.println("Confirmed: " + r.guestName +
-                        " | " + r.roomType +
-                        " | RoomID: " + r.roomId);
-            }
-        }
-
-        return confirmed;
-    }
-
-    // ================= UC7 =================
-    static void runUC7() {
-
-        List<Reservation> confirmed = runUC6();
-
-        AddOnService wifi = new AddOnService("WiFi", 200);
-        AddOnService breakfast = new AddOnService("Breakfast", 300);
-
-        HashMap<Integer, List<AddOnService>> serviceMap = new HashMap<>();
-
-        for (Reservation r : confirmed) {
-
-            List<AddOnService> services = new ArrayList<>();
-            services.add(wifi);
-            services.add(breakfast);
-
-            serviceMap.put(r.roomId, services);
-
-            int total = 0;
-
-            System.out.println("\nGuest: " + r.guestName);
-
-            for (AddOnService s : services) {
-                System.out.println("- " + s.name + " ₹" + s.price);
-                total += s.price;
-            }
-
-            System.out.println("Add-on Cost: ₹" + total);
-        }
-    }
-
-    // ================= UC8 =================
-    static void runUC8() {
-
-        System.out.println("=== Booking History & Reporting ===");
-
-        List<Reservation> confirmed = runUC6();
-
-        // Booking history (insertion order)
-        List<Reservation> history = new ArrayList<>(confirmed);
-
-        System.out.println("\nBooking History:");
-
-        for (Reservation r : history) {
-            System.out.println("Guest: " + r.guestName +
-                    " | Room: " + r.roomType +
-                    " | ID: " + r.roomId);
-        }
-
-        // Simple report
-        System.out.println("\n=== Report ===");
-        System.out.println("Total Bookings: " + history.size());
-
-        HashMap<String, Integer> report = new HashMap<>();
-
-        for (Reservation r : history) {
-            report.put(r.roomType, report.getOrDefault(r.roomType, 0) + 1);
-        }
-
-        for (String type : report.keySet()) {
-            System.out.println(type + " booked: " + report.get(type));
-        }
+        t1.start();
+        t2.start();
     }
 }
